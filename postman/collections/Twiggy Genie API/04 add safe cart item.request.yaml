@@ -1,0 +1,23 @@
+$kind: http-request
+name: Add safe vegetarian cart item
+order: 4000
+method: POST
+url: '{{baseUrl}}/api/cart/items'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "dishId": "D0226",
+      "qty": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('safe vegetarian item is added', () => {
+        pm.response.to.have.status(201);
+        pm.expect(pm.response.json().cart.items).to.have.length(1);
+      });

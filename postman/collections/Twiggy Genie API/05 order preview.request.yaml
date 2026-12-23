@@ -1,0 +1,15 @@
+$kind: http-request
+name: Preview order
+order: 5000
+method: POST
+url: '{{baseUrl}}/api/orders/preview'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('preview creates a confirmation ID', () => {
+        pm.response.to.have.status(201);
+        const preview = pm.response.json();
+        pm.expect(preview.confirmationId).to.be.a('string').and.not.empty;
+        pm.collectionVariables.set('confirmationId', preview.confirmationId);
+      });

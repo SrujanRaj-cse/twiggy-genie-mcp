@@ -1,0 +1,12 @@
+{
+  "name": "twiggy-genie-mcp",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/api", "apps/web"],
+  "scripts": {
+    "dev:api": "npm run dev -w @twiggy/api",
+    "dev:web": "npm run dev -w @twiggy/web",
+    "build": "npm run build -w @twiggy/api && npm run build -w @twiggy/web",
+    "typecheck": "npm run typecheck -w @twiggy/api && npm run typecheck -w @twiggy/web"
+  }
+}

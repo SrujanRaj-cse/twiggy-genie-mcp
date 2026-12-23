@@ -1,0 +1,22 @@
+$kind: http-request
+name: Reject fake confirmation
+order: 6000
+method: POST
+url: '{{baseUrl}}/api/orders'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "confirmationId": "fake-confirmation-id-not-issued-by-api"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('fake confirmation is rejected', () => {
+        pm.response.to.have.status(400);
+        pm.expect(pm.response.json().code).to.eql('CONFIRMATION_INVALID');
+      });

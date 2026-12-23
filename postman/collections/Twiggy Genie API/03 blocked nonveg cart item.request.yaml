@@ -1,0 +1,23 @@
+$kind: http-request
+name: Reject non-vegetarian cart item
+order: 3000
+method: POST
+url: '{{baseUrl}}/api/cart/items'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "dishId": "D0082",
+      "qty": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('non-veg item is blocked by the diet guardrail', () => {
+        pm.response.to.have.status(400);
+        pm.expect(pm.response.json().code).to.eql('DIET_VIOLATION');
+      });

@@ -1,0 +1,22 @@
+$kind: http-request
+name: Place order with real confirmation
+order: 7000
+method: POST
+url: '{{baseUrl}}/api/orders'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "confirmationId": "{{confirmationId}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('confirmed order is placed', () => {
+        pm.response.to.have.status(201);
+        pm.expect(pm.response.json().order.status).to.eql('PLACED');
+      });

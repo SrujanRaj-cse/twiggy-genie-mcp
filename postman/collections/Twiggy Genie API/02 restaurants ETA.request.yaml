@@ -1,0 +1,18 @@
+$kind: http-request
+name: Restaurants include ETA
+order: 2000
+method: GET
+url: '{{baseUrl}}/api/restaurants?city=Hyderabad'
+queryParams:
+  - key: city
+    value: Hyderabad
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('restaurant response includes ETA for each result', () => {
+        pm.response.to.have.status(200);
+        const restaurants = pm.response.json().restaurants;
+        pm.expect(restaurants).to.be.an('array').that.is.not.empty;
+        restaurants.forEach((restaurant) => pm.expect(restaurant.etaMinutes).to.be.a('number'));
+      });

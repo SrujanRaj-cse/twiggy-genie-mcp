@@ -1,0 +1,7 @@
+name: Twiggy Genie Local
+values:
+  - key: baseUrl
+    value: 'http://127.0.0.1:3012'
+  - key: token
+    value: ''
+    disabled: true

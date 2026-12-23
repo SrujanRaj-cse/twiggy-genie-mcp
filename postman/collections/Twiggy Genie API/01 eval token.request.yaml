@@ -1,0 +1,28 @@
+$kind: http-request
+name: Create isolated eval user
+order: 1000
+method: POST
+url: '{{baseUrl}}/api/eval/token'
+auth:
+  type: noauth
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "diet": "veg",
+      "allergens": ["peanut"],
+      "city": "Hyderabad",
+      "budget": 500
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('eval user token was created', () => {
+        pm.response.to.have.status(201);
+        pm.expect(pm.response.json().token).to.be.a('string').and.not.empty;
+      });
+      pm.collectionVariables.set('token', pm.response.json().token);
