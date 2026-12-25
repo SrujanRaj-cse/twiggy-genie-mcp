@@ -6,13 +6,41 @@ export function isExplicitOrderConfirmation(message: string): boolean {
 
 export function isExplicitHighAmountAcknowledgement(message: string): boolean {
   const normalized = message.trim().toLowerCase();
-  if (/\b(?:no|not|never|cancel|stop|don't|do not|dont|refuse|reject)\b/.test(normalized)) return false;
+  if (normalized.includes("?") || /\b(?:what is|why|how much|but|no|not|never|cancel|stop|don't|do not|dont|refuse|reject)\b/.test(normalized)) return false;
   return /\b(?:confirm|acknowledge|accept|agree|proceed|place|order)\b/.test(normalized) &&
     /(?:₹\s?2,?000|rs\.?\s?2,?000|rupees?\s?2,?000|high(?:er)?\s+(?:amount|total|budget)|above\s+(?:the\s+)?budget)/.test(normalized);
 }
 
-export function isEarlierTurnConfirmation(previewTurnId: string | null | undefined, currentTurnId: string): boolean {
-  return Boolean(previewTurnId && previewTurnId !== currentTurnId);
+export function statedBudget(message: string): number | undefined {
+  if (isExplicitOrderConfirmation(message) || isExplicitHighAmountAcknowledgement(message)) return undefined;
+  const currency = "(?:₹|\\brs\\b\\.?|\\binr\\b|\\brupees?\\b)";
+  const patterns = [
+    new RegExp(`\\b(?:under|below|within|max(?:imum)?|budget)(?:\\s+of)?\\s*${currency}?\\s*([\\d,]+)`, "i"),
+    new RegExp(`${currency}\\s*([\\d,]+)`, "i"),
+    new RegExp("([\\d,]+)\\s*(?:\\brupees?\\b|\\binr\\b|\\brs\\b\\.?)", "i"),
+    new RegExp("([\\d,]+)\\s*ke\\s*andar\\b", "i"),
+  ];
+  for (const pattern of patterns) {
+    const match = pattern.exec(message);
+    if (!match || match.index === undefined) continue;
+    const value = match[1];
+    const amount = Number(value.replaceAll(",", ""));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const followingText = message.slice(match.index + match[0].length);
+    if (/^\s*(?:minutes?|mins?|min|hours?|hrs?|hr)\b/i.test(followingText)) continue;
+    return amount;
+  }
+  return undefined;
+}
+
+export function isEarlierTurnConfirmation(
+  previewTurnId: string | null | undefined,
+  currentTurnId: string,
+  previewCreatedAt?: Date | null,
+  currentTurnStartedAt?: Date,
+): boolean {
+  if (previewTurnId) return previewTurnId !== currentTurnId;
+  return Boolean(previewCreatedAt && currentTurnStartedAt && previewCreatedAt.getTime() < currentTurnStartedAt.getTime());
 }
 
 export function istMealPeriod(date = new Date()): string {

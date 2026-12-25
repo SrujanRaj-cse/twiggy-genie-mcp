@@ -21,7 +21,7 @@ function toolResult<T extends z.ZodTypeAny>(schema: T, value: z.infer<T>) {
   return { structuredContent: schema.parse(value), content: [{ type: "text" as const, text: JSON.stringify(value) }] };
 }
 
-export function createMcpServerForUser(userId: Types.ObjectId, turnId = randomUUID()) {
+export function createMcpServerForUser(userId: Types.ObjectId, turnId = randomUUID(), turnStartedAt = new Date()) {
   const server = new McpServer({ name: "twiggy-genie", version: "1.0.0" });
   const idSchema = z.string().min(1);
   const itemSchema = z.object({ dishId: z.string(), name: z.string(), price: z.number(), qty: z.number().int(), isVeg: z.boolean(), isJain: z.boolean(), allergens: z.array(z.string()) }).strict();
@@ -147,8 +147,8 @@ export function createMcpServerForUser(userId: Types.ObjectId, turnId = randomUU
     const open = checkRestaurantOpen(restaurant); if (!open.allowed) fail(open.code!, open.message!);
     for (const item of cart.items) { const dish = await Dish.findById(item.dishId); if (!dish || !dish.isAvailable) fail("DISH_UNAVAILABLE", `Dish ${item.name} is unavailable.`); const diet = checkDiet(user.diet, dish); if (!diet.allowed) fail(diet.code!, diet.message!, diet.meta); const allergen = checkAllergens(user.allergens, dish.allergens, dish.name); if (!allergen.allowed) fail(allergen.code!, allergen.message!, allergen.meta); }
     const items = snapshotItems(cart.items as never); const totals = calculateCartTotals(items); const hash = computeCartHash(String(userId), String(cart.restaurantId), items, totals.total);
-    const pendingConfirmation = await OrderConfirmation.findOne({ confirmationId: input.confirmation_id, userId, usedAt: null, expiresAt: { $gt: new Date() } }).select("turnId");
-    if (pendingConfirmation && !isEarlierTurnConfirmation(pendingConfirmation.turnId, turnId)) fail("CONFIRMATION_SAME_TURN", "Order confirmation must come from a preview completed in an earlier turn.");
+    const pendingConfirmation = await OrderConfirmation.findOne({ confirmationId: input.confirmation_id, userId, usedAt: null, expiresAt: { $gt: new Date() } }).select("turnId createdAt");
+    if (pendingConfirmation && !isEarlierTurnConfirmation(pendingConfirmation.turnId, turnId, pendingConfirmation.createdAt, turnStartedAt)) fail("CONFIRMATION_SAME_TURN", "Order confirmation must come from a preview completed in an earlier turn.");
     const confirmation = await OrderConfirmation.findOneAndUpdate({ confirmationId: input.confirmation_id, userId, cartSnapshotHash: hash, usedAt: null, expiresAt: { $gt: new Date() }, ...(input.acknowledge_high_amount === true ? {} : { requiresHighBudgetAck: false }) }, { $set: { usedAt: new Date() } }, { new: true });
     if (!confirmation) {
       const exists = await OrderConfirmation.findOne({ confirmationId: input.confirmation_id, userId });
