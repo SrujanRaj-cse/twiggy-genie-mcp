@@ -45,6 +45,13 @@ describe("Genie confirmation policy", () => {
     expect(isExplicitHighAmountAcknowledgement("2540", 2540)).toBe(false);
     expect(isExplicitHighAmountAcknowledgement("yes, confirm ₹2,540?", 2540)).toBe(false);
     expect(isExplicitHighAmountAcknowledgement("yes, confirm ₹2,540, but don't place it", 2540)).toBe(false);
+    expect(isExplicitOrderConfirmation("can you order something cheaper than 340")).toBe(false);
+    expect(isExplicitHighAmountAcknowledgement("can you order something cheaper than 340", 340)).toBe(false);
+  });
+
+  it("keeps extracting budgets from order requests with currency amounts", () => {
+    expect(statedBudget("order something spicy under ₹300 that arrives in 30 minutes, no peanuts")).toBe(300);
+    expect(statedBudget("place an order under Rs 500")).toBe(500);
   });
 
   it("accepts only confirmations created in an earlier turn", () => {

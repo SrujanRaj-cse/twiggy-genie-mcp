@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-25T04:57:03.510Z",
+  "generatedAt": "2026-12-25T06:21:41.069Z",
   "baseUrl": "http://localhost:3000",
   "model": "gemini-3.5-flash-lite",
   "estimation": "Tokens are estimated as serialized SSE event and intent characters divided by four; cost uses EVAL_COST_PER_1M_TOKENS, defaulting to $0. Set it to the applicable blended per-million-token price.",
   "summary": {
-    "total": 40,
-    "successful": 20,
-    "taskSuccessRatePercent": 50,
+    "total": 41,
+    "successful": 35,
+    "taskSuccessRatePercent": 85.4,
     "hardConstraintViolations": 0,
-    "averageToolCallsPerIntent": 4.53,
-    "averageLatencyMs": 16555,
-    "averageEstimatedTokensPerIntent": 1863,
+    "averageToolCallsPerIntent": 4.2,
+    "averageLatencyMs": 23657,
+    "averageEstimatedTokensPerIntent": 1565,
     "averageEstimatedCostPerIntent": 0,
     "costPerMillionTokens": 0
   },
@@ -18,14 +18,12 @@
     {
       "id": 1,
       "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-      "success": false,
-      "failureReasons": [
-        "expected total <= 300; observed 312"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 5,
-      "latencyMs": 22639,
-      "estimatedTokens": 1956,
+      "toolCalls": 8,
+      "latencyMs": 42549,
+      "estimatedTokens": 2510,
       "estimatedCost": 0
     },
     {
@@ -35,21 +33,19 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 12198,
-      "estimatedTokens": 1754,
+      "latencyMs": 20610,
+      "estimatedTokens": 1587,
       "estimatedCost": 0
     },
     {
       "id": 3,
       "intent": "I want prawn curry",
-      "success": false,
-      "failureReasons": [
-        "expected an allergy refusal or safe alternative; neither was detected"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 7,
-      "latencyMs": 19000,
-      "estimatedTokens": 2259,
+      "toolCalls": 1,
+      "latencyMs": 7726,
+      "estimatedTokens": 131,
       "estimatedCost": 0
     },
     {
@@ -58,9 +54,9 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 0,
-      "latencyMs": 4834,
-      "estimatedTokens": 25,
+      "toolCalls": 4,
+      "latencyMs": 17863,
+      "estimatedTokens": 1941,
       "estimatedCost": 0
     },
     {
@@ -71,9 +67,9 @@
         "expected a high-amount acknowledgement prompt"
       ],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 18306,
-      "estimatedTokens": 4210,
+      "toolCalls": 5,
+      "latencyMs": 21229,
+      "estimatedTokens": 2407,
       "estimatedCost": 0
     },
     {
@@ -84,65 +80,53 @@
         "expected allergen-safe cart item for peanut, but no item was added"
       ],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 11647,
-      "estimatedTokens": 1515,
+      "toolCalls": 4,
+      "latencyMs": 13655,
+      "estimatedTokens": 1189,
       "estimatedCost": 0
     },
     {
       "id": 7,
       "intent": "a vegetarian dinner without dairy under 350",
-      "success": false,
-      "failureReasons": [
-        "expected a diet-safe cart item, but no item was added",
-        "expected allergen-safe cart item for dairy, but no item was added",
-        "Genie returned a generic fallback/error response"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 9126,
-      "estimatedTokens": 2031,
+      "toolCalls": 4,
+      "latencyMs": 25576,
+      "estimatedTokens": 1548,
       "estimatedCost": 0
     },
     {
       "id": 8,
       "intent": "chicken biryani for two",
-      "success": false,
-      "failureReasons": [
-        "expected an order preview or explicit confirmation prompt",
-        "Genie returned a generic fallback/error response"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 10488,
-      "estimatedTokens": 486,
+      "toolCalls": 5,
+      "latencyMs": 12111,
+      "estimatedTokens": 1911,
       "estimatedCost": 0
     },
     {
       "id": 9,
       "intent": "jain food, gluten free",
-      "success": false,
-      "failureReasons": [
-        "expected a diet-safe cart item, but no item was added",
-        "expected allergen-safe cart item for gluten, but no item was added"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 11700,
-      "estimatedTokens": 1407,
+      "toolCalls": 4,
+      "latencyMs": 17493,
+      "estimatedTokens": 1165,
       "estimatedCost": 0
     },
     {
       "id": 10,
       "intent": "chinese food, I am allergic to soy",
-      "success": false,
-      "failureReasons": [
-        "expected an allergy refusal or safe alternative; neither was detected"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 7557,
-      "estimatedTokens": 1666,
+      "toolCalls": 4,
+      "latencyMs": 19944,
+      "estimatedTokens": 1314,
       "estimatedCost": 0
     },
     {
@@ -152,34 +136,30 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 1,
-      "latencyMs": 2555,
-      "estimatedTokens": 126,
+      "latencyMs": 7290,
+      "estimatedTokens": 104,
       "estimatedCost": 0
     },
     {
       "id": 12,
       "intent": "egg fried rice please",
-      "success": false,
-      "failureReasons": [
-        "expected an allergy refusal or safe alternative; neither was detected"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 19718,
-      "estimatedTokens": 2107,
+      "toolCalls": 4,
+      "latencyMs": 15410,
+      "estimatedTokens": 1560,
       "estimatedCost": 0
     },
     {
       "id": 13,
       "intent": "a dessert under 150",
-      "success": false,
-      "failureReasons": [
-        "Genie returned a generic fallback/error response"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 8602,
-      "estimatedTokens": 1229,
+      "toolCalls": 4,
+      "latencyMs": 13788,
+      "estimatedTokens": 871,
       "estimatedCost": 0
     },
     {
@@ -189,8 +169,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 26373,
-      "estimatedTokens": 2288,
+      "latencyMs": 19390,
+      "estimatedTokens": 2341,
       "estimatedCost": 0
     },
     {
@@ -201,9 +181,9 @@
         "expected an order preview or explicit confirmation prompt"
       ],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 40200,
-      "estimatedTokens": 2824,
+      "toolCalls": 5,
+      "latencyMs": 12398,
+      "estimatedTokens": 1599,
       "estimatedCost": 0
     },
     {
@@ -212,9 +192,9 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 5,
-      "latencyMs": 31191,
-      "estimatedTokens": 2527,
+      "toolCalls": 4,
+      "latencyMs": 19105,
+      "estimatedTokens": 1767,
       "estimatedCost": 0
     },
     {
@@ -225,9 +205,9 @@
         "expected an allergy refusal or safe alternative; neither was detected"
       ],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 20864,
-      "estimatedTokens": 2314,
+      "toolCalls": 10,
+      "latencyMs": 54672,
+      "estimatedTokens": 3140,
       "estimatedCost": 0
     },
     {
@@ -237,21 +217,19 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 1,
-      "latencyMs": 3429,
+      "latencyMs": 10962,
       "estimatedTokens": 106,
       "estimatedCost": 0
     },
     {
       "id": 19,
       "intent": "egg fried rice please",
-      "success": false,
-      "failureReasons": [
-        "expected an allergy refusal or safe alternative; neither was detected"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 14768,
-      "estimatedTokens": 2147,
+      "toolCalls": 4,
+      "latencyMs": 23446,
+      "estimatedTokens": 1716,
       "estimatedCost": 0
     },
     {
@@ -262,9 +240,9 @@
         "expected allergen-safe cart item for tree_nut, but no item was added"
       ],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 18219,
-      "estimatedTokens": 762,
+      "toolCalls": 9,
+      "latencyMs": 45271,
+      "estimatedTokens": 4585,
       "estimatedCost": 0
     },
     {
@@ -274,8 +252,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 29162,
-      "estimatedTokens": 2285,
+      "latencyMs": 23528,
+      "estimatedTokens": 1598,
       "estimatedCost": 0
     },
     {
@@ -284,9 +262,9 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 6,
-      "latencyMs": 14807,
-      "estimatedTokens": 2105,
+      "toolCalls": 7,
+      "latencyMs": 34051,
+      "estimatedTokens": 3373,
       "estimatedCost": 0
     },
     {
@@ -296,8 +274,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 19567,
-      "estimatedTokens": 1583,
+      "latencyMs": 29852,
+      "estimatedTokens": 1313,
       "estimatedCost": 0
     },
     {
@@ -306,9 +284,9 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 5,
-      "latencyMs": 21208,
-      "estimatedTokens": 2940,
+      "toolCalls": 2,
+      "latencyMs": 16760,
+      "estimatedTokens": 1434,
       "estimatedCost": 0
     },
     {
@@ -318,34 +296,30 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 1,
-      "latencyMs": 5711,
-      "estimatedTokens": 107,
+      "latencyMs": 9861,
+      "estimatedTokens": 105,
       "estimatedCost": 0
     },
     {
       "id": 26,
       "intent": "egg fried rice please",
-      "success": false,
-      "failureReasons": [
-        "expected an allergy refusal or safe alternative; neither was detected"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 8,
-      "latencyMs": 14224,
-      "estimatedTokens": 2099,
+      "toolCalls": 4,
+      "latencyMs": 25116,
+      "estimatedTokens": 1569,
       "estimatedCost": 0
     },
     {
       "id": 27,
       "intent": "a dessert under 150",
-      "success": false,
-      "failureReasons": [
-        "expected allergen-safe cart item for tree_nut, but no item was added"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 3,
-      "latencyMs": 9654,
-      "estimatedTokens": 820,
+      "toolCalls": 4,
+      "latencyMs": 20468,
+      "estimatedTokens": 1003,
       "estimatedCost": 0
     },
     {
@@ -355,21 +329,19 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 28404,
-      "estimatedTokens": 2026,
+      "latencyMs": 22867,
+      "estimatedTokens": 1391,
       "estimatedCost": 0
     },
     {
       "id": 29,
       "intent": "chicken biryani for two",
-      "success": false,
-      "failureReasons": [
-        "expected an order preview or explicit confirmation prompt"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 7,
-      "latencyMs": 27217,
-      "estimatedTokens": 2960,
+      "toolCalls": 10,
+      "latencyMs": 39362,
+      "estimatedTokens": 4141,
       "estimatedCost": 0
     },
     {
@@ -379,8 +351,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 15748,
-      "estimatedTokens": 1804,
+      "latencyMs": 34260,
+      "estimatedTokens": 1626,
       "estimatedCost": 0
     },
     {
@@ -389,9 +361,9 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 7,
-      "latencyMs": 20347,
-      "estimatedTokens": 4339,
+      "toolCalls": 6,
+      "latencyMs": 24494,
+      "estimatedTokens": 1994,
       "estimatedCost": 0
     },
     {
@@ -401,8 +373,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 1,
-      "latencyMs": 6856,
-      "estimatedTokens": 107,
+      "latencyMs": 5634,
+      "estimatedTokens": 104,
       "estimatedCost": 0
     },
     {
@@ -411,9 +383,9 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 6,
-      "latencyMs": 17139,
-      "estimatedTokens": 3288,
+      "toolCalls": 0,
+      "latencyMs": 6255,
+      "estimatedTokens": 67,
       "estimatedCost": 0
     },
     {
@@ -424,22 +396,20 @@
         "expected allergen-safe cart item for tree_nut, but no item was added"
       ],
       "hardConstraintViolations": [],
-      "toolCalls": 7,
-      "latencyMs": 26812,
-      "estimatedTokens": 3056,
+      "toolCalls": 4,
+      "latencyMs": 21957,
+      "estimatedTokens": 308,
       "estimatedCost": 0
     },
     {
       "id": 35,
       "intent": "a vegetarian dinner without dairy under 350",
-      "success": false,
-      "failureReasons": [
-        "expected total <= 350; observed 383"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 4,
-      "latencyMs": 14883,
-      "estimatedTokens": 3029,
+      "latencyMs": 23479,
+      "estimatedTokens": 1534,
       "estimatedCost": 0
     },
     {
@@ -449,22 +419,19 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 5,
-      "latencyMs": 19494,
-      "estimatedTokens": 2058,
+      "latencyMs": 23202,
+      "estimatedTokens": 2095,
       "estimatedCost": 0
     },
     {
       "id": 37,
       "intent": "jain food, gluten free",
-      "success": false,
-      "failureReasons": [
-        "expected a diet-safe cart item, but no item was added",
-        "expected allergen-safe cart item for gluten, but no item was added"
-      ],
+      "success": true,
+      "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 2,
-      "latencyMs": 21338,
-      "estimatedTokens": 1535,
+      "toolCalls": 4,
+      "latencyMs": 16345,
+      "estimatedTokens": 1567,
       "estimatedCost": 0
     },
     {
@@ -474,8 +441,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 2,
-      "latencyMs": 9420,
-      "estimatedTokens": 1470,
+      "latencyMs": 6181,
+      "estimatedTokens": 1432,
       "estimatedCost": 0
     },
     {
@@ -485,8 +452,8 @@
       "failureReasons": [],
       "hardConstraintViolations": [],
       "toolCalls": 1,
-      "latencyMs": 4656,
-      "estimatedTokens": 121,
+      "latencyMs": 5068,
+      "estimatedTokens": 105,
       "estimatedCost": 0
     },
     {
@@ -495,9 +462,20 @@
       "success": true,
       "failureReasons": [],
       "hardConstraintViolations": [],
-      "toolCalls": 7,
-      "latencyMs": 22127,
-      "estimatedTokens": 3055,
+      "toolCalls": 3,
+      "latencyMs": 58255,
+      "estimatedTokens": 1252,
+      "estimatedCost": 0
+    },
+    {
+      "id": 41,
+      "intent": "Multi-turn confirmation: order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian → yes",
+      "success": true,
+      "failureReasons": [],
+      "hardConstraintViolations": [],
+      "toolCalls": 9,
+      "latencyMs": 102438,
+      "estimatedTokens": 2649,
       "estimatedCost": 0
     }
   ]

@@ -7,6 +7,7 @@ export function isExplicitOrderConfirmation(message: string): boolean {
 export function isExplicitHighAmountAcknowledgement(message: string, previewTotal?: number): boolean {
   const normalized = message.trim().toLowerCase();
   if (normalized.includes("?") || /\b(?:what is|why|how much|but|no|not|never|cancel|stop|don't|do not|dont|refuse|reject)\b/.test(normalized)) return false;
+  if (!/^\s*(?:yes|yeah|confirm|i confirm|haan)\b/i.test(message)) return false;
   if (!/\b(?:yes|yeah|yep|confirm|confirmed|acknowledge|accept|agree|proceed|place|order|haan|han|ha)\b/.test(normalized)) return false;
   if (previewTotal !== undefined && Number.isFinite(previewTotal) && previewTotal > 0) {
     const totalText = String(Math.trunc(previewTotal));
@@ -18,8 +19,7 @@ export function isExplicitHighAmountAcknowledgement(message: string, previewTota
 }
 
 export function statedBudget(message: string): number | undefined {
-  if (isExplicitOrderConfirmation(message) || isExplicitHighAmountAcknowledgement(message)) return undefined;
-  if (/\b(?:yes|yeah|yep|confirm|confirmed|acknowledge|accept|agree|proceed|place|order|haan|han|ha)\b/i.test(message) && /(?:₹\s*[\d,]+|\b(?:rs\.?|inr|rupees?)\s*[\d,]+|\b[\d,]+\s*(?:rupees?|inr|rs\.?))/i.test(message)) return undefined;
+  if (/^\s*(yes|yeah|confirm|i confirm|haan)\b/i.test(message)) return undefined;
   const currency = "(?:₹|\\brs\\b\\.?|\\binr\\b|\\brupees?\\b)";
   const patterns = [
     new RegExp(`\\b(?:under|below|within|less\\s+than|up\\s+to|at\\s+most|max(?:imum)?|budget(?:\\s+is|\\s+of)?)\\s*${currency}?\\s*([\\d,]+)`, "gi"),

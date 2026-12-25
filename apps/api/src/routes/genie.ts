@@ -177,7 +177,10 @@ export async function genieChat(request: Request, response: Response) {
     const userCity = profile?.city ?? "";
     const pendingConfirmation = (await OrderConfirmation.findOne({ userId, usedAt: null, expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 }).select("confirmationId total").lean()) as { confirmationId?: string; total?: number } | null;
     const pendingConfirmationId = pendingConfirmation?.confirmationId;
-    const highAmountAcknowledgement = isExplicitHighAmountAcknowledgement(message, pendingConfirmation?.total);
+    const highAmountAcknowledgement =
+      (pendingConfirmation?.total ?? 0) > 2000 &&
+      /^\s*(yes|yeah|confirm|i confirm|haan)\b/i.test(message) &&
+      isExplicitHighAmountAcknowledgement(message, pendingConfirmation?.total);
     const explicitConfirmation = isExplicitOrderConfirmation(message) || highAmountAcknowledgement;
     const { tools } = await client.listTools();
     const declarations = tools.map((tool) => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.inputSchema })) as FunctionDeclaration[];

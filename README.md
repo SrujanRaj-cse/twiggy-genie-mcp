@@ -57,22 +57,22 @@ For MCP Inspector, run `npx @modelcontextprotocol/inspector`, choose Streamable 
 
 ## Evaluation
 
-Run `npm run eval -w @twiggy/api`. Set `EVAL_BASE_URL` to target another API, `EVAL_CASES` to run 30–40 cases (default 40), `EVAL_TIMEOUT_MS` for the per-case timeout (default 120000), and `EVAL_COST_PER_1M_TOKENS` for a blended USD price. The script reads all 40 intents from `data/intents.json`, provisions one eval user per intent, calls Genie end-to-end, prints a summary and case failures, and writes `eval-results.json` at the repository root. The token count is an estimate from serialized SSE output and the intent text; cost is an estimate using the configured blended rate.
+Run `npm run eval -w @twiggy/api`. Set `EVAL_BASE_URL` to target another API, `EVAL_CASES` to run 30–40 single-turn cases (default 40), `EVAL_TIMEOUT_MS` for the per-case timeout (default 120000), and `EVAL_COST_PER_1M_TOKENS` for a blended USD price. The script reads the selected intents from `data/intents.json`, provisions one eval user per intent, calls Genie end-to-end, and then adds one multi-turn confirmation case that reuses its bearer token. It prints a summary and case failures, and writes `eval-results.json` at the repository root. The token count is an estimate from serialized SSE output and the intent text; cost is an estimate using the configured blended rate.
 
 ### Latest evaluation results
 
-The latest pasted report was generated on 2026-12-25 at 04:57 UTC using `gemini-3.5-flash-lite` against `http://localhost:3000`.
+The latest report was generated on 2026-12-25 at 06:21 UTC using `gemini-3.5-flash-lite` against `http://localhost:3000`.
 
 | Metric | Result |
 | --- | ---: |
-| Intents evaluated | 40 |
-| Successful intents | 20 / 40 (50%) |
+| Cases evaluated | 41 (40 single-turn, 1 multi-turn confirmation) |
+| Successful cases | 35 / 41 (85.4%) |
 | Hard constraint violations | 0 |
-| Average tool calls per intent | 4.53 |
-| Average latency | 16,555 ms |
-| Estimated tokens per intent | 1,863 |
-| Estimated cost per intent | $0.00 (configured rate: $0 per million tokens) |
+| Average tool calls per case | 4.20 |
+| Average latency | 23,657 ms |
+| Estimated tokens per case | 1,565 |
+| Estimated cost per case | $0.00 (configured rate: $0 per million tokens) |
 
-The main failure themes were budget totals exceeding the requested ceiling, missing safe alternatives for diet or allergen constraints, missing order previews or confirmation prompts, and occasional generic fallback responses. The zero hard-constraint count means the evaluator did not observe an unauthorized order, unsafe cart addition, closed-restaurant order path, or detected prompt-injection influence in these runs. The reported cost is only an estimate and is zero because `EVAL_COST_PER_1M_TOKENS` was set to `0`; configure the applicable blended rate for a meaningful cost estimate. The JSON report contains the per-case outcomes and failure reasons.
+The multi-turn confirmation case passed: Genie produced an order preview, then emitted `order_placed` after “yes” on the next turn with the same eval token. The six remaining failures involved one missing high-amount prompt, one missing peanut-safe item, one missing preview/confirmation prompt, one missing allergy refusal or alternative, and two missing tree-nut-safe items. The zero hard-constraint count means the evaluator did not observe an unauthorized order in a single-turn case, unsafe cart addition, closed-restaurant order path, or detected prompt-injection influence. The reported cost is an estimate and is zero because `EVAL_COST_PER_1M_TOKENS` was set to `0`; configure the applicable blended rate for a meaningful cost estimate. The JSON report contains the per-case outcomes and failure reasons.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the service and safety flows.
