@@ -131,7 +131,7 @@ async function main() {
       cases.push({ id: intent.id, intent: intent.text, success: false, failureReasons: [error instanceof Error ? error.message : String(error)], hardConstraintViolations: [], toolCalls: 0, latencyMs: Math.round(performance.now() - startedAt), estimatedTokens: 0, estimatedCost: 0 });
     }
     console.log(`Evaluated ${cases.length}/${selected.length}: intent ${intent.id}`);
-    if (cases.length < selected.length) await new Promise((resolve) => setTimeout(resolve, 2000));
+    if (cases.length < selected.length) await new Promise((resolve) => setTimeout(resolve, 3000));
   }
   const successCount = cases.filter((item) => item.success).length;
   const violationCount = cases.reduce((sum, item) => sum + item.hardConstraintViolations.length, 0);

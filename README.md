@@ -2,6 +2,11 @@
 
 Twiggy is a food commerce API with a Gemini-powered, tool-using assistant. Restaurant and dish data live in `data/`; the API enforces diet, allergen, availability, budget, and order confirmation rules.
 
+## Live deployment
+
+- Frontend: [twiggyweb-production.up.railway.app](https://twiggyweb-production.up.railway.app/)
+- Backend API: [twiggyapi-production.up.railway.app](https://twiggyapi-production.up.railway.app/)
+
 ## Run locally
 
 Install dependencies with `npm install`. Set `MONGODB_URI`, `JWT_SECRET` (at least 32 characters), and `LLM_API_KEY` in `apps/api/.env`, then run `npm run seed -w @twiggy/api` and `npm run dev:api`. The API listens on port `3000` by default. Evaluation requires the seeded database and a working Gemini API key.
