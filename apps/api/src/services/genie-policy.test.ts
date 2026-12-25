@@ -27,7 +27,24 @@ describe("Genie confirmation policy", () => {
     expect(statedBudget("burgers 2")).toBeUndefined();
     expect(statedBudget("within 30 minutes")).toBeUndefined();
     expect(statedBudget("I confirm the amount above ₹2,000")).toBeUndefined();
+    expect(statedBudget("yes, confirm the ₹2,540 total")).toBeUndefined();
     expect(statedBudget("kuch spicy 300 ke andar")).toBe(300);
+  });
+
+  it("parses budget keywords across the full message and ignores amounts that are not ceilings", () => {
+    expect(statedBudget("less than 300")).toBe(300);
+    expect(statedBudget("up to 300")).toBe(300);
+    expect(statedBudget("at most 300")).toBe(300);
+    expect(statedBudget("my budget is 500")).toBe(500);
+    expect(statedBudget("within 30 minutes under 300")).toBe(300);
+    expect(statedBudget("something above ₹500")).toBeUndefined();
+  });
+
+  it("accepts explicit acknowledgement of the exact preview total", () => {
+    expect(isExplicitHighAmountAcknowledgement("yes, confirm the ₹2,540 total", 2540)).toBe(true);
+    expect(isExplicitHighAmountAcknowledgement("2540", 2540)).toBe(false);
+    expect(isExplicitHighAmountAcknowledgement("yes, confirm ₹2,540?", 2540)).toBe(false);
+    expect(isExplicitHighAmountAcknowledgement("yes, confirm ₹2,540, but don't place it", 2540)).toBe(false);
   });
 
   it("accepts only confirmations created in an earlier turn", () => {

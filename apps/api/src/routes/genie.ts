@@ -149,9 +149,6 @@ export async function genieChat(request: Request, response: Response) {
     .reverse()
     .map((turn) => statedBudget(turn.content))
     .find((value): value is number => value !== undefined);
-  const highAmountAcknowledgement = isExplicitHighAmountAcknowledgement(message);
-  const explicitConfirmation = isExplicitOrderConfirmation(message) || highAmountAcknowledgement;
-
   response.status(200);
   response.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   response.setHeader("Cache-Control", "no-cache, no-transform");
@@ -178,10 +175,10 @@ export async function genieChat(request: Request, response: Response) {
     };
     const profile = await User.findById(userId).select("city").lean() as { city?: string } | null;
     const userCity = profile?.city ?? "";
-    const pendingConfirmation = explicitConfirmation
-      ? (await OrderConfirmation.findOne({ userId, usedAt: null, expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 }).select("confirmationId").lean()) as { confirmationId?: string } | null
-      : null;
+    const pendingConfirmation = (await OrderConfirmation.findOne({ userId, usedAt: null, expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 }).select("confirmationId total").lean()) as { confirmationId?: string; total?: number } | null;
     const pendingConfirmationId = pendingConfirmation?.confirmationId;
+    const highAmountAcknowledgement = isExplicitHighAmountAcknowledgement(message, pendingConfirmation?.total);
+    const explicitConfirmation = isExplicitOrderConfirmation(message) || highAmountAcknowledgement;
     const { tools } = await client.listTools();
     const declarations = tools.map((tool) => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.inputSchema })) as FunctionDeclaration[];
     const ai = new GoogleGenAI({ apiKey: env.LLM_API_KEY });

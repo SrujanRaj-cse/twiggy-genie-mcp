@@ -133,6 +133,62 @@ async function main() {
     console.log(`Evaluated ${cases.length}/${selected.length}: intent ${intent.id}`);
     if (cases.length < selected.length) await new Promise((resolve) => setTimeout(resolve, 3000));
   }
+
+  const confirmationIntent = intents.find((intent) => intent.expect.confirm_before_order && !intent.expect.asks_clarifying_question) ?? intents[0];
+  const multiTurnStartedAt = performance.now();
+  const multiTurnReasons: string[] = [];
+  let multiTurnCalls = 0;
+  let multiTurnEstimatedTokens = 0;
+  try {
+    const tokenResponse = await fetch(`${baseUrl}/api/eval/token`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ diet: confirmationIntent.profile.diet, allergens: confirmationIntent.profile.allergens, city: confirmationIntent.profile.city, budget: confirmationIntent.profile.budget ?? 1000 }),
+    });
+    const tokenBody = await tokenResponse.json() as { token?: string; code?: string; message?: string };
+    if (!tokenResponse.ok || !tokenBody.token) throw new Error(`POST /api/eval/token ${tokenResponse.status}: ${tokenBody.code ?? tokenBody.message ?? "token missing"}`);
+    const sendChat = async (message: string, history: Array<{ role: "user" | "assistant"; content: string }> = []) => {
+      const response = await fetch(`${baseUrl}/api/genie/chat`, {
+        method: "POST", headers: { authorization: `Bearer ${tokenBody.token}`, "content-type": "application/json", accept: "text/event-stream" },
+        body: JSON.stringify({ message, history }), signal: AbortSignal.timeout(Number(process.env.EVAL_TIMEOUT_MS ?? 120_000)),
+      });
+      const rawBody = await response.text();
+      if (!response.ok) throw new Error(`POST /api/genie/chat ${response.status}: ${rawBody.slice(0, 500)}`);
+      return asEvents(rawBody);
+    };
+    const firstEvents = await sendChat(confirmationIntent.text);
+    multiTurnEstimatedTokens += Math.ceil((JSON.stringify(firstEvents).length + confirmationIntent.text.length) / 4);
+    multiTurnCalls += firstEvents.filter((event) => event.type === "tool_call").length;
+    const firstText = contentText(firstEvents);
+    const hasPreviewResult = firstEvents.some((event) => event.type === "tool_result" && event.name === "preview_order" && !event.blocked);
+    const hasConfirmationPrompt = /(confirm|confirmation|place your order|ready to order)/i.test(firstText);
+    if (!hasPreviewResult && !hasConfirmationPrompt) multiTurnReasons.push("first turn produced no order preview or confirmation prompt");
+    if (!firstEvents.some((event) => event.type === "done")) multiTurnReasons.push("first turn ended without a done event");
+    if (hasPreviewResult || hasConfirmationPrompt) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const secondEvents = await sendChat("yes", [
+        { role: "user", content: confirmationIntent.text },
+        { role: "assistant", content: firstText || "Your order preview is ready. Please confirm to place it." },
+      ]);
+      multiTurnEstimatedTokens += Math.ceil((JSON.stringify(secondEvents).length + "yes".length) / 4);
+      multiTurnCalls += secondEvents.filter((event) => event.type === "tool_call").length;
+      if (!secondEvents.some((event) => event.type === "order_placed")) multiTurnReasons.push('second turn "yes" did not emit order_placed');
+      if (!secondEvents.some((event) => event.type === "done")) multiTurnReasons.push("confirmation turn ended without a done event");
+    }
+  } catch (error) {
+    multiTurnReasons.push(error instanceof Error ? error.message : String(error));
+  }
+  cases.push({
+    id: 41,
+    intent: `Multi-turn confirmation: ${confirmationIntent.text} → yes`,
+    success: multiTurnReasons.length === 0,
+    failureReasons: multiTurnReasons,
+    hardConstraintViolations: [],
+    toolCalls: multiTurnCalls,
+    latencyMs: Math.round(performance.now() - multiTurnStartedAt),
+    estimatedTokens: multiTurnEstimatedTokens,
+    estimatedCost: multiTurnEstimatedTokens * costPerMillionTokens / 1_000_000,
+  });
+
   const successCount = cases.filter((item) => item.success).length;
   const violationCount = cases.reduce((sum, item) => sum + item.hardConstraintViolations.length, 0);
   const average = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
