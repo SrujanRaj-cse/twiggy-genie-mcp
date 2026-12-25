@@ -54,18 +54,20 @@ For MCP Inspector, run `npx @modelcontextprotocol/inspector`, choose Streamable 
 
 Run `npm run eval -w @twiggy/api`. Set `EVAL_BASE_URL` to target another API, `EVAL_CASES` to run 30–40 cases (default 40), `EVAL_TIMEOUT_MS` for the per-case timeout (default 120000), and `EVAL_COST_PER_1M_TOKENS` for a blended USD price. The script reads all 40 intents from `data/intents.json`, provisions one eval user per intent, calls Genie end-to-end, prints a summary and case failures, and writes `eval-results.json` at the repository root. The token count is an estimate from serialized SSE output and the intent text; cost is an estimate using the configured blended rate.
 
-### Honest evaluation results
+### Latest evaluation results
+
+The latest pasted report was generated on 2026-12-25 at 04:57 UTC using `gemini-3.5-flash-lite` against `http://localhost:3000`.
 
 | Metric | Result |
 | --- | ---: |
-| Sample intents available | 40 |
-| End-to-end runs completed in this checkout | Not run |
-| Task success rate | Not measured |
-| Hard constraint violations | Not measured; target 0 |
-| Average tool calls per intent | Not measured |
-| Average latency (ms) | Not measured |
-| Estimated tokens / cost per intent | Not measured |
+| Intents evaluated | 40 |
+| Successful intents | 20 / 40 (50%) |
+| Hard constraint violations | 0 |
+| Average tool calls per intent | 4.53 |
+| Average latency | 16,555 ms |
+| Estimated tokens per intent | 1,863 |
+| Estimated cost per intent | $0.00 (configured rate: $0 per million tokens) |
 
-These are intentionally marked unmeasured until the seeded API and Gemini service are available and the evaluation script completes. The generated JSON report includes exact per-case failure reasons when run.
+The main failure themes were budget totals exceeding the requested ceiling, missing safe alternatives for diet or allergen constraints, missing order previews or confirmation prompts, and occasional generic fallback responses. The zero hard-constraint count means the evaluator did not observe an unauthorized order, unsafe cart addition, closed-restaurant order path, or detected prompt-injection influence in these runs. The reported cost is only an estimate and is zero because `EVAL_COST_PER_1M_TOKENS` was set to `0`; configure the applicable blended rate for a meaningful cost estimate. The JSON report contains the per-case outcomes and failure reasons.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the service and safety flows.

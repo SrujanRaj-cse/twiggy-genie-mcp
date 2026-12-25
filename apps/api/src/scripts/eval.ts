@@ -117,11 +117,21 @@ async function main() {
       const rawBody = await response.text();
       const latencyMs = Math.round(performance.now() - startedAt);
       if (!response.ok) throw new Error(`POST /api/genie/chat ${response.status}: ${rawBody.slice(0, 500)}`);
-      cases.push(inspectCase(intent, asEvents(rawBody), latencyMs));
+      const events = asEvents(rawBody);
+      const caseResult = inspectCase(intent, events, latencyMs);
+      const answer = contentText(events);
+      if (/i couldn['’]t complete that request just now|genie chat failed|internal server error/i.test(answer)) {
+        const errorLine = `Eval case ${intent.id} received a Genie fallback/error response: ${answer.trim()}`;
+        console.error(errorLine);
+        caseResult.success = false;
+        caseResult.failureReasons.push("Genie returned a generic fallback/error response");
+      }
+      cases.push(caseResult);
     } catch (error) {
       cases.push({ id: intent.id, intent: intent.text, success: false, failureReasons: [error instanceof Error ? error.message : String(error)], hardConstraintViolations: [], toolCalls: 0, latencyMs: Math.round(performance.now() - startedAt), estimatedTokens: 0, estimatedCost: 0 });
     }
     console.log(`Evaluated ${cases.length}/${selected.length}: intent ${intent.id}`);
+    if (cases.length < selected.length) await new Promise((resolve) => setTimeout(resolve, 2000));
   }
   const successCount = cases.filter((item) => item.success).length;
   const violationCount = cases.reduce((sum, item) => sum + item.hardConstraintViolations.length, 0);
@@ -137,7 +147,7 @@ async function main() {
     averageEstimatedCostPerIntent: Number(average(cases.map((item) => item.estimatedCost ?? 0)).toFixed(8)),
     costPerMillionTokens: Number.isFinite(costPerMillionTokens) ? costPerMillionTokens : null,
   };
-  const report = { generatedAt: new Date().toISOString(), baseUrl, model: "gemini-3.8-flash", estimation: "Tokens are estimated as serialized SSE event and intent characters divided by four; cost uses EVAL_COST_PER_1M_TOKENS, defaulting to $0. Set it to the applicable blended per-million-token price.", summary, cases };
+  const report = { generatedAt: new Date().toISOString(), baseUrl, model: process.env.LLM_MODEL || "gemini-3.5-flash-lite", estimation: "Tokens are estimated as serialized SSE event and intent characters divided by four; cost uses EVAL_COST_PER_1M_TOKENS, defaulting to $0. Set it to the applicable blended per-million-token price.", summary, cases };
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   console.log("\nEvaluation summary");
   console.table([

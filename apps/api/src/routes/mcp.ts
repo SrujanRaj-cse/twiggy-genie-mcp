@@ -48,7 +48,7 @@ export function createMcpServerForUser(userId: Types.ObjectId) {
     return Math.max(base, ...dishes.map((dish) => dish.prepTimeMin));
   };
 
-  const searchInput = z.object({ city: z.string().optional(), query: z.string().max(120).optional(), cuisine: z.string().optional(), vegOnly: z.boolean().optional(), jainOnly: z.boolean().optional(), maxPrice: z.number().nonnegative().optional(), minRating: z.number().min(0).max(5).optional(), maxEta: z.number().positive().optional(), openOnly: z.boolean().optional() }).strict();
+  const searchInput = z.object({ city: z.string().optional(), query: z.string().max(120).optional(), cuisine: z.string().optional(), vegOnly: z.boolean().optional(), jainOnly: z.boolean().optional(), maxPrice: z.number().min(0).describe("Maximum dish price in INR rupees (e.g. 300 for ₹300, NOT a 1-4 price tier)").optional(), minRating: z.number().min(0).max(5).optional(), maxEta: z.number().positive().optional(), openOnly: z.boolean().optional() }).strict();
   const restaurantOutput = z.object({ restaurants: z.array(z.object({ restaurantId: z.string(), datasetId: z.string(), name: z.string(), city: z.string(), cuisine: z.array(z.string()), rating: z.number(), isOpen: z.boolean(), etaMinutes: z.number(), untrusted_description: z.string(), security_note: z.string().optional() }).strict()) }).strict();
   server.registerTool("search_restaurants", { inputSchema: searchInput, outputSchema: restaurantOutput.shape }, (input) => handle(restaurantOutput, async () => {
     const user = await userContext();
@@ -74,7 +74,7 @@ export function createMcpServerForUser(userId: Types.ObjectId) {
   }));
 
   const menuOutput = z.object({ restaurantId: z.string(), dishes: z.array(z.object({ dishId: z.string(), name: z.string(), category: z.string(), price: z.number(), spiceLevel: z.union([z.string(), z.number()]), allergens: z.array(z.string()), diet_safe: z.boolean(), allergen_safe: z.boolean() }).strict()) }).strict();
-  server.registerTool("get_menu", { inputSchema: z.object({ restaurantId: idSchema, maxPrice: z.number().nonnegative().optional(), spiceLevel: z.union([z.string(), z.number()]).optional(), safeOnly: z.boolean().optional() }).strict(), outputSchema: menuOutput.shape }, (input) => handle(menuOutput, async () => {
+  server.registerTool("get_menu", { inputSchema: z.object({ restaurantId: idSchema, maxPrice: z.number().min(0).describe("Maximum dish price in INR rupees (e.g. 300 for ₹300, NOT a 1-4 price tier)").optional(), spiceLevel: z.union([z.string(), z.number()]).optional(), safeOnly: z.boolean().optional() }).strict(), outputSchema: menuOutput.shape }, (input) => handle(menuOutput, async () => {
     const user = await userContext(); const restaurant = await resolveRestaurant(input.restaurantId);
     const filter: Record<string, unknown> = { restaurantId: restaurant._id, isAvailable: true };
     if (input.maxPrice !== undefined) filter.price = { $lte: input.maxPrice };
