@@ -63,7 +63,15 @@ function toolErrorResult(error: unknown) {
   const code = typeof candidate?.code === "string" ? candidate.code : "TOOL_EXECUTION_ERROR";
   const message = error instanceof Error ? error.message : typeof candidate?.message === "string" ? candidate.message : "The tool could not complete the request.";
   const structuredContent = { code, message };
-  return { isError: true, structuredContent, content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }] };
+  return { isError: true, content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }] };
+}
+
+function statedBudget(text: string): number | undefined {
+  const match = text.match(/(?:under|below|within|up to|at most|max(?:imum)?(?: budget)?|budget(?: of)?|less than)\s*(?:₹|rs\.?\s*)?([\d,]+)|(?:₹|rs\.?\s*)([\d,]+)/i);
+  const value = match?.[1] ?? match?.[2];
+  if (!value) return undefined;
+  const amount = Number(value.replaceAll(",", ""));
+  return Number.isFinite(amount) && amount > 0 ? amount : undefined;
 }
 
 function isRetryableGeminiFailure(error: unknown): boolean {
@@ -145,6 +153,10 @@ export async function genieChat(request: Request, response: Response) {
   const parsed = chatInput.safeParse(request.body);
   if (!parsed.success) return response.status(400).json({ code: "VALIDATION_ERROR", message: "A message and valid optional history are required.", meta: parsed.error.flatten() });
   const { message, history } = parsed.data;
+  const budgetCeiling = [...history.filter((turn) => turn.role === "user"), { role: "user" as const, content: message }]
+    .reverse()
+    .map((turn) => statedBudget(turn.content))
+    .find((value): value is number => value !== undefined);
   const highAmountAcknowledgement = isExplicitHighAmountAcknowledgement(message);
   const explicitConfirmation = isExplicitOrderConfirmation(message) || highAmountAcknowledgement;
 
@@ -158,7 +170,8 @@ export async function genieChat(request: Request, response: Response) {
   let disconnected = false;
   response.on("close", () => { if (!response.writableEnded) disconnected = true; });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const server = createMcpServerForUser(userId);
+  const turnId = randomUUID();
+  const server = createMcpServerForUser(userId, turnId);
   const client = new Client({ name: "twiggy-genie-agent", version: "1.0.0" });
   try {
     await server.connect(serverTransport);
@@ -264,7 +277,8 @@ export async function genieChat(request: Request, response: Response) {
       for (const call of functionCalls) {
         if (!call.name) continue;
         const id = call.id ?? randomUUID();
-        const args = (call.args ?? {}) as Record<string, unknown>;
+        const args = { ...((call.args ?? {}) as Record<string, unknown>) };
+        if (budgetCeiling !== undefined && (call.name === "add_to_cart" || call.name === "preview_order")) args.maxTotal = budgetCeiling;
         sendEvent(response, { type: "tool_call", id, name: call.name, args });
         let result: { structuredContent?: unknown; content?: unknown; isError?: boolean };
         try {

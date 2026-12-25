@@ -108,6 +108,7 @@ const orderConfirmationSchema = new Schema(
   {
     confirmationId: { type: String, required: true, unique: true, default: () => randomBytes(32).toString("base64url") },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    turnId: { type: String, default: null, index: true },
     cartSnapshotHash: { type: String, required: true, match: /^[a-f0-9]{64}$/ },
     subtotal: { type: Number, required: true, min: 0 },
     deliveryFee: { type: Number, required: true, min: 0 },
