@@ -76,63 +76,82 @@ function isRetryableGeminiFailure(error: unknown): boolean {
 
 type GroqToolCall = { id: string; name: string; arguments: string };
 
+function retryAfterMs(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : undefined;
+}
+
 async function streamGroq(messages: Array<Record<string, unknown>>, declarations: FunctionDeclaration[]) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("Groq is not configured");
   let lastError: unknown;
   for (const model of ["openai/gpt-oss-120b"]) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30_000);
-    try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, stream: true, tool_choice: "auto", messages, tools: declarations.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.parametersJsonSchema } })) }),
-      });
-      if (!response.ok) {
-        const error = new Error(`Groq returned HTTP ${response.status}`) as Error & { status?: number };
-        error.status = response.status;
-        throw error;
-      }
-      if (!response.body) throw new Error("Groq returned an empty stream");
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let text = "";
-      const calls = new Map<number, GroqToolCall>();
-      let finished = false;
-      while (!finished) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const data = line.slice(6).trim();
-          if (data === "[DONE]") { finished = true; break; }
-          let chunk: any;
-          try { chunk = JSON.parse(data); } catch { continue; }
-          for (const choice of chunk.choices ?? []) {
-            const delta = choice.delta ?? {};
-            if (typeof delta.content === "string") text += delta.content;
-            for (const call of delta.tool_calls ?? []) {
-              const index = call.index ?? 0;
-              const prior = calls.get(index) ?? { id: "", name: "", arguments: "" };
-              if (call.id) prior.id = call.id;
-              if (call.function?.name) prior.name += call.function.name;
-              if (call.function?.arguments) prior.arguments += call.function.arguments;
-              calls.set(index, prior);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30_000);
+      try {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          signal: controller.signal,
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model, stream: true, tool_choice: "auto", messages, tools: declarations.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.parametersJsonSchema } })) }),
+        });
+        if (!response.ok) {
+          const error = new Error(`Groq returned HTTP ${response.status}`) as Error & { status?: number; retryAfterMs?: number };
+          error.status = response.status;
+          if (response.status === 429) error.retryAfterMs = retryAfterMs(response.headers.get("retry-after"));
+          throw error;
+        }
+        if (!response.body) throw new Error("Groq returned an empty stream");
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let text = "";
+        const calls = new Map<number, GroqToolCall>();
+        let finished = false;
+        while (!finished) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const data = line.slice(6).trim();
+            if (data === "[DONE]") { finished = true; break; }
+            let chunk: any;
+            try { chunk = JSON.parse(data); } catch { continue; }
+            for (const choice of chunk.choices ?? []) {
+              const delta = choice.delta ?? {};
+              if (typeof delta.content === "string") text += delta.content;
+              for (const call of delta.tool_calls ?? []) {
+                const index = call.index ?? 0;
+                const prior = calls.get(index) ?? { id: "", name: "", arguments: "" };
+                if (call.id) prior.id = call.id;
+                if (call.function?.name) prior.name += call.function.name;
+                if (call.function?.arguments) prior.arguments += call.function.arguments;
+                calls.set(index, prior);
+              }
             }
           }
         }
-      }
-      return { text, calls: [...calls.values()] };
-    } catch (error) {
-      lastError = error;
-      if ((error as { status?: number })?.status && (error as { status?: number }).status! < 500 && (error as { status?: number }).status !== 429) throw error;
-    } finally { clearTimeout(timer); }
+        return { text, calls: [...calls.values()] };
+      } catch (error) {
+        lastError = error;
+        const failure = error as { status?: number; retryAfterMs?: number };
+        if (failure.status === 429 && attempt < 2) {
+          const delay = failure.retryAfterMs ?? [1500, 3000][attempt];
+          console.warn(`[Genie] Groq model ${model} returned HTTP 429; retry ${attempt + 1}/2 in ${delay}ms.`);
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          continue;
+        }
+        if (failure.status && failure.status < 500 && failure.status !== 429) throw error;
+        break;
+      } finally { clearTimeout(timer); }
+    }
   }
   throw lastError;
 }
@@ -213,6 +232,8 @@ export async function genieChat(request: Request, response: Response) {
         }
       } else {
         let streamError: unknown;
+        let failedGeminiModel: string | undefined;
+        let failedGeminiStatus: number | undefined;
         let streamedText = "";
         let exhaustedTransientFailure = false;
         for (const model of geminiModels) {
@@ -239,6 +260,15 @@ export async function genieChat(request: Request, response: Response) {
               break;
             } catch (error) {
               streamError = error;
+              const failure = error as { status?: number; code?: number | string; message?: string } | null;
+              const rawStatus = Number(failure?.status ?? failure?.code);
+              const statusText = String(failure?.status ?? failure?.code ?? "").toUpperCase();
+              const status = rawStatus === 429 || rawStatus === 503 ? rawStatus : statusText === "UNAVAILABLE" ? 503 : undefined;
+              if (status) {
+                failedGeminiModel = model;
+                failedGeminiStatus = status;
+                console.warn(`[Genie] Gemini model ${model} returned HTTP ${status} (attempt ${attempt + 1}/3).`);
+              }
               if (isRetryableGeminiFailure(error)) {
                 if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, [800, 2000][attempt]));
                 else exhaustedTransientFailure = true;
@@ -252,6 +282,8 @@ export async function genieChat(request: Request, response: Response) {
         }
         if (streamError) {
           if (!process.env.GROQ_API_KEY) throw streamError;
+          if (failedGeminiStatus) console.warn(`[Genie] Gemini model ${failedGeminiModel} exhausted HTTP ${failedGeminiStatus} retries; routing this turn to Groq model openai/gpt-oss-120b.`);
+          else console.warn(`[Genie] Gemini failed; routing this turn to Groq model openai/gpt-oss-120b.`);
           useGroq = true;
           const result = await streamGroq(groqMessages, declarations);
           if (result.text) sendEvent(response, { type: "token", text: result.text });
